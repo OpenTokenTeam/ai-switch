@@ -1,0 +1,12 @@
+AI Switch
+Copyright 2026 OpenToken
+
+本产品依据 Apache License 2.0 发布，见 LICENSE。
+
+包含或修改的第三方内容：
+
+- crates/ot-switch/assets/icons/ 下的工具图标取自 CC Switch
+  （https://github.com/farion1231/cc-switch），MIT 许可，原许可声明见该目录的 LICENSE。
+- patches/gpui-pre-windows-0.3.12-runtime-shaders.patch 修改自 gpui-pre-windows 0.3.12
+  （Zed 的 gpui_windows，Copyright Zed Industries, Inc.），Apache License 2.0。
+- Claude、OpenAI、Gemini、DeepSeek 等名称和 logo 为其各自所有者的商标，仅用于标识对应工具。

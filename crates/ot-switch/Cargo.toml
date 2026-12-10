@@ -1,0 +1,33 @@
+[package]
+name = "ot-switch"
+version = "0.0.11"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "AI Switch：一键把 AI 编程工具接入 OpenToken 等网关，兼容 CC Switch"
+
+[dependencies]
+gpui-kit.workspace = true
+opentoken-core.workspace = true
+tokio.workspace = true
+futures.workspace = true
+serde_json.workspace = true
+reqwest.workspace = true
+dirs.workspace = true
+
+# 只给 screenshot 特性用：打开 GPUI 的 test-support，才能调用 Window::render_to_image，
+# 测试里也用它的 VisualTestContext。不开 gpui-kit/test-support：那会连带启用 gpui-fast，
+# 和 gpui-pre 锁定的 taffy 版本冲突。
+gpui-pre = { version = "=0.3.12", optional = true, features = ["test-support"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui-pre-macos = { version = "=0.3.12", optional = true, features = ["test-support"] }
+# 不打包运行（cargo run / cargo install）时设置 Dock 图标；gpui-pre-macos 已经依赖这几个 crate，不引入新代码
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder", "NSWindow", "NSView", "NSControl", "NSButton", "NSImageRep", "NSBitmapImageRep"] }
+
+[features]
+# 离屏截图：OT_SWITCH_SHOTS=<dir> cargo run --features screenshot
+screenshot = ["dep:gpui-pre", "dep:gpui-pre-macos"]
+
