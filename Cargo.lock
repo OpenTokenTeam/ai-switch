@@ -4701,9 +4701,9 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "opentoken-core"
-version = "0.0.11"
+version = "0.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2516e5174480e8a6cb3a12a9faf41521f995edd004b1187613e5fdb9058827e"
+checksum = "22bdbba1f094cd3d1625fe8c470680efbbc5dc4fbdfded78fb4847b6c22c9e32"
 dependencies = [
  "base64 0.22.1",
  "chrono",
