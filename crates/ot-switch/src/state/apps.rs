@@ -83,11 +83,19 @@ pub static APPS: &[AppSpec] = &[
         brand: [0x000000, 0xffffff],
     },
     AppSpec {
-        name: "DeepSeek Harness",
+        // 全称 DeepSeek Harness 第三行排不下，界面上写 DeepSeek
+        name: "DeepSeek",
         tools: &[Tool::Coexist(CoexistTool::Dsh)],
-        aliases: &[],
+        aliases: &["DeepSeek Harness"],
         mark: Mark::Image([icons::MARK_DEEPSEEK; 2]),
         brand: [0x4d6bfe, 0x4d6bfe],
+    },
+    AppSpec {
+        name: "WorkBuddy",
+        tools: &[Tool::Coexist(CoexistTool::WorkBuddy)],
+        aliases: &[],
+        mark: Mark::Image([icons::MARK_WORKBUDDY; 2]),
+        brand: [0x01c886, 0x01c886],
     },
 ];
 
@@ -115,11 +123,12 @@ mod tests {
 
     #[test]
     fn apps_match_core_names() {
-        assert_eq!(APPS.len(), 8);
+        assert_eq!(APPS.len(), 9);
         for a in APPS {
             if let [Tool::Coexist(t)] = a.tools {
-                // 设计稿写作 PI，core 里是 pi
-                assert!(t.display_name().eq_ignore_ascii_case(a.name), "{}", a.name);
+                // 设计稿写作 PI，core 里是 pi；DeepSeek Harness 界面上简写为 DeepSeek
+                let core = t.display_name().to_ascii_lowercase();
+                assert!(core.starts_with(&a.name.to_ascii_lowercase()), "{}", a.name);
             }
         }
         let on: Vec<&str> = APPS

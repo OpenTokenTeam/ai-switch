@@ -275,6 +275,8 @@ fn demo_runner_with(delay: fn(Tool) -> u64, fail: fn(Tool) -> Option<&'static st
 
 /// 一个工具这次配置走到哪一步。
 #[derive(Clone, Debug)]
+// 一共十来个工具，不值得为省内存装箱
+#[allow(clippy::large_enum_variant)]
 enum Step {
     Test,
     Cfg,
@@ -1434,7 +1436,7 @@ impl OtSwitch {
 
     /// 工具勾选：一组勾选项排成网格，没有外框也没有底色，状态全靠勾选框和文字颜色。
     /// 名称后面常驻一格 16px 的状态图标，没有状态时空着，图标出现消失都不挤动文字和网格。
-    /// 最后一行没排满时最后一项占满剩下的列，长名称（DeepSeek Harness）不被截断。
+    /// 最后一行没排满时最后一项占满剩下的列，长名称不被截断。
     fn render_tabs(&self, cols: u16, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let last = APPS.len() - 1;
         let last_span = cols - (last as u16 % cols);
@@ -2017,9 +2019,9 @@ impl OtSwitch {
                             .collect();
                         self.tip_for = Some(c);
                     }
-                    // DeepSeek Harness：网关上没有 DeepSeek 模型（测试请求 404）
+                    // DeepSeek（DeepSeek Harness）：网关上没有 DeepSeek 模型（测试请求 404）
                     "failed-dsh" => {
-                        let d = idx("DeepSeek Harness");
+                        let d = idx("DeepSeek");
                         let f = Failure::classify("HTTP 404 — model not found: deepseek-v4-pro-0813");
                         let t = APPS[d].tools[0];
                         self.steps[d] = vec![Some(Step::Done(Outcome::test_failed(f.for_tool(t))))];

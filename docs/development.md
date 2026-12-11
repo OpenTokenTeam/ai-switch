@@ -25,7 +25,7 @@ crates/ot-switch/src/
   state/install.rs         # 重启安装：用下载的 dmg 原地替换应用并重新打开
   screenshot.rs            # 离屏截图（--features screenshot）
 crates/ot-switch/assets/app-icon.png  # 应用图标 PNG，编译进二进制给 Dock 用（见下文「应用图标」）
-crates/ot-switch/assets/icons/  # Gemini CLI / OpenCode / OpenClaw / Hermes / PI / DeepSeek Harness 图标，取自 CC Switch（MIT，见目录内 LICENSE）
+crates/ot-switch/assets/icons/  # Gemini CLI / OpenCode / OpenClaw / Hermes / PI / DeepSeek Harness / WorkBuddy 图标，取自 CC Switch（MIT，见目录内 LICENSE）
 docs/async-runtime.md      # GPUI 与 tokio 的协作方案
 docs/release-macos.md      # macOS 打包、签名公证、Windows / Linux 计划
 packaging/macos/           # Info.plist、图标、entitlements

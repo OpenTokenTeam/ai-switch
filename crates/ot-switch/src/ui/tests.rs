@@ -126,8 +126,8 @@ impl Ui {
     }
 }
 
-const TABS: [&str; 8] = ["tab-0", "tab-1", "tab-2", "tab-3", "tab-4", "tab-5", "tab-6", "tab-7"];
-const ST: [&str; 8] = ["st-0", "st-1", "st-2", "st-3", "st-4", "st-5", "st-6", "st-7"];
+const TABS: [&str; 9] = ["tab-0", "tab-1", "tab-2", "tab-3", "tab-4", "tab-5", "tab-6", "tab-7", "tab-8"];
+const ST: [&str; 9] = ["st-0", "st-1", "st-2", "st-3", "st-4", "st-5", "st-6", "st-7", "st-8"];
 /// `APPS` 里的下标
 const CLAUDE: usize = 0;
 const CODEX: usize = 1;
@@ -153,7 +153,7 @@ fn tabs_toggle_and_button_label_follows_impl(cx: &mut TestAppContext) {
             ui.click(t);
         }
     }
-    assert_eq!(ui.label(), "一键配置 8 个工具");
+    assert_eq!(ui.label(), "一键配置 9 个工具");
     // 设计稿没有「全选」，也没有单独的 Claude Code / Claude Desktop
     assert!(!ui.has("sel-all"));
     assert_eq!(APPS[CLAUDE].name, "Claude");
@@ -216,7 +216,7 @@ fn run_status_icons_beside_names_impl(cx: &mut TestAppContext) {
     ui.type_text("sk");
     ui.click("go");
     assert!(!ui.read(|v, _| v.is_busy()));
-    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 8]);
+    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 9]);
 
     // 默认的 Claude + Codex，回车开始
     ui.type_text("-ot-test-123456");
@@ -266,7 +266,7 @@ fn run_status_icons_beside_names_impl(cx: &mut TestAppContext) {
 
     // 点成功的勾选项照常取消勾选；改了勾选，状态图标全部清掉
     ui.click(TABS[GEMINI]);
-    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 8]);
+    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 9]);
 
     // 重新配置：只标这一次的
     ui.click("key-input");
@@ -387,7 +387,7 @@ fn partial_failure_shows_reason_impl(cx: &mut TestAppContext) {
 fn dsh_tip_and_failure_impl(cx: &mut TestAppContext) {
     use opentoken_core::services::coexist::CoexistTool;
     let mut ui = Ui::open(cx);
-    assert_eq!(APPS[DSH].name, "DeepSeek Harness");
+    assert_eq!(APPS[DSH].name, "DeepSeek");
     assert_eq!(APPS[DSH].tools, [Tool::Coexist(CoexistTool::Dsh)]);
     ui.view.update(&mut ui.cx, |v, _| v.use_demo_runner_with(|_| 200, |_| None));
     ui.type_text("sk-ot-test-123456");
@@ -398,7 +398,7 @@ fn dsh_tip_and_failure_impl(cx: &mut TestAppContext) {
     assert_eq!(ui.read(|v, _| v.statuses()[DSH]), Some(St::Ok));
     assert_eq!(
         ui.read(|v, _| v.tip_text(DSH)).unwrap(),
-        "DeepSeek Harness：配置成功，已写入 ~/.dsh/profiles/desktop/cordis.patch.yml"
+        "DeepSeek：配置成功，已写入 ~/.dsh/profiles/desktop/cordis.patch.yml"
     );
     assert_eq!(
         ui.read(|v, _| v.tip_text(OPENCODE)).unwrap(),
@@ -421,7 +421,7 @@ fn dsh_tip_and_failure_impl(cx: &mut TestAppContext) {
     ui.click(ST[DSH]);
     assert_eq!(
         ui.read(|v, _| v.tip_text(DSH)).unwrap(),
-        "DeepSeek Harness 配置失败\n网关上没有测试用的 DeepSeek 模型 HTTP 404\n在网关开通 DeepSeek 模型后重试"
+        "DeepSeek 配置失败\n网关上没有测试用的 DeepSeek 模型 HTTP 404\n在网关开通 DeepSeek 模型后重试"
     );
     // 其它工具的说法不变
     ui.click(ST[HERMES]);
@@ -447,7 +447,7 @@ fn all_failed_hint_impl(cx: &mut TestAppContext) {
     ui.click("key-input");
     ui.type_text("7");
     assert!(!ui.has("key-hint"));
-    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 8]);
+    assert_eq!(ui.read(|v, _| v.statuses()), vec![None; 9]);
 }
 
 /// 写入前的检查不通过（地址不对、Key 无效）：一个工具都不写，全部标失败，原因写清楚，不记 Key。

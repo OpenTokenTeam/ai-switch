@@ -2,7 +2,7 @@
 
 填入 API Key，勾选要用的 AI 编程工具，一键接入同一个模型网关并自动测试连接。兼容 [CC Switch](https://github.com/farion1231/cc-switch)。
 
-支持 Claude Code、Claude Desktop、Codex、Gemini CLI、OpenCode、OpenClaw、Hermes、pi、DeepSeek Harness，可在 macOS 和 Windows（试用）上使用。
+支持 Claude Code、Claude Desktop、Codex、Gemini CLI、OpenCode、OpenClaw、Hermes、pi、DeepSeek Harness（界面上显示为 DeepSeek）、WorkBuddy，可在 macOS 和 Windows（试用）上使用。
 
 <p align="center"><img src="docs/images/main.png" width="560" alt="AI Switch 主界面"></p>
 
@@ -58,6 +58,7 @@
 | Hermes | `~/.hermes/config.yaml`、`~/.hermes/.env` |
 | pi | `~/.pi/agent/models.json`、`~/.pi/agent/settings.json` |
 | DeepSeek Harness | `~/.dsh/profiles/*/cordis.patch.yml`、`~/.dsh/.credentials.yaml` |
+| WorkBuddy | `~/.workbuddy/models.json`（国际版 `~/.workbuddy-ai/models.json`） |
 | CC Switch | `~/.cc-switch/cc-switch.db`（写入前自动备份到 `~/.cc-switch/backups/`） |
 
 ## 从源码编译

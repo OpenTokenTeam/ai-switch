@@ -37,6 +37,8 @@ pub const MARK_HERMES: [&[u8]; 2] = [
 pub const MARK_PI: &[u8] = include_bytes!("../../assets/icons/pi.svg");
 /// DeepSeek 鲸鱼（CC Switch 给 DeepSeek Harness 用的图标），两种模式同一张图。
 pub const MARK_DEEPSEEK: &[u8] = include_bytes!("../../assets/icons/deepseek.svg");
+/// WorkBuddy 绿底图标（CC Switch 的 workbuddy），两种模式同一张图。
+pub const MARK_WORKBUDDY: &[u8] = include_bytes!("../../assets/icons/workbuddy.svg");
 /// Gemini 官方四色星标（蓝底 + 绿 / 红 / 黄渐变），两种模式同一张图。
 pub const MARK_GEMINI: &[u8] = include_bytes!("../../assets/icons/gemini.svg");
 

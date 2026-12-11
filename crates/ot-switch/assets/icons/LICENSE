@@ -6,6 +6,7 @@
 - hermes-light.png、hermes-dark.png：由 hermes.png 去掉白底，分浅色 / 深色两版
 - gemini.svg：gemini.svg 原样
 - deepseek.svg：从 index.ts 里内联的 SVG（键名 deepseek，CC Switch 的 DeepSeek Harness 用它）提取
+- workbuddy.svg：从 index.ts 里内联的 SVG（键名 workbuddy）提取，去掉 title 和固定尺寸
 
 以下是 CC Switch 的许可声明：
 

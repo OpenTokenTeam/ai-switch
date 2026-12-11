@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 use opentoken_core::ccswitch::{SyncResult, SyncStatus};
 use opentoken_core::clients::{claude, codex, desktop, dsh, gemini};
 use opentoken_core::fetch_models::AuthScheme;
-use opentoken_core::services::coexist::{CoexistPatch, CoexistTool};
+use opentoken_core::clients::MODELS_OCCUPIED;
+use opentoken_core::services::coexist::{CoexistPatch, CoexistSaveReport, CoexistTool};
 use opentoken_core::services::{self, ModelSync, SwitchOutcome, SyncOptions};
 use opentoken_core::test_connection::{
     TestResult, test_anthropic, test_gemini, test_openai, test_openai_responses,
@@ -176,6 +177,14 @@ impl Failure {
         )
     }
 
+    /// WorkBuddy 一个模型都写不进去：core 的错误形如「模型已被 WorkBuddy 里其他配置占用：<占用者>。<处理建议>」。
+    pub fn occupied(error: &str) -> Option<Self> {
+        let rest = error.trim().strip_prefix(MODELS_OCCUPIED)?.trim_start_matches('：');
+        let (who, fix) = rest.split_once('。').unwrap_or((rest, ""));
+        let fix = if fix.is_empty() { "删除占用这些模型的配置后重试" } else { fix };
+        Some(Self::new(FailKind::Write, "", format!("{MODELS_OCCUPIED}：{who}"), fix))
+    }
+
     /// 把 core / reqwest 的原始错误归类，换成设计稿的原因 + 处理建议。
     /// 输入形如 `HTTP 401 — Invalid API key`、`请求超时（30秒）`、`Connection refused (os error 61)`。
     pub fn classify(raw: &str) -> Self {
@@ -297,6 +306,9 @@ pub struct Outcome {
     pub file: Option<PathBuf>,
     /// 测试、写入或保存后的连接测试失败的原因；None 表示配置成功。
     pub fail: Option<Failure>,
+    /// 成功时附在悬停说明后面的说明（WorkBuddy 接管了其它供应商的模型）。
+    /// 跳过的同名模型不写：写进去了其它模型就和其它工具一样只显示配置成功。
+    pub notes: Vec<String>,
 }
 
 impl Outcome {
@@ -309,6 +321,7 @@ impl Outcome {
             switch: skip(),
             file: None,
             fail: Some(fail),
+            notes: vec![],
         }
     }
 
@@ -331,6 +344,7 @@ impl Outcome {
         .into_iter()
         .filter(|(_, c)| c.level >= Level::Warn)
         .map(|(k, c)| format!("{k}：{}", c.text))
+        .chain(self.notes.iter().cloned())
         .collect()
     }
 }
@@ -363,6 +377,7 @@ impl Outcome {
             Tool::Coexist(CoexistTool::Openclaw) => "~/.openclaw/openclaw.json",
             Tool::Coexist(CoexistTool::Hermes) => "~/.hermes/config.yaml",
             Tool::Coexist(CoexistTool::Dsh) => "~/.dsh/profiles/desktop/cordis.patch.yml",
+            Tool::Coexist(CoexistTool::WorkBuddy) => "~/.workbuddy/models.json",
             Tool::Coexist(_) => "~/.pi/agent/models.json",
         };
         Self {
@@ -371,6 +386,7 @@ impl Outcome {
             switch: ok("已切换到 AI Switch"),
             file: Some(file.into()),
             fail: None,
+            notes: vec![],
         }
     }
 }
@@ -406,6 +422,7 @@ impl Written {
                 switch: o.switch,
                 file: o.file.unwrap_or_default(),
                 models_err: None,
+                notes: vec![],
             },
         }
     }
@@ -459,7 +476,7 @@ pub async fn write(tool: Tool, req: Request) -> Result<Written, Failure> {
     drop(guard);
     match saved {
         Ok(saved) => Ok(Written { tool, ctx, saved }),
-        Err(e) => Err(Failure::write(&e.to_string())),
+        Err(e) => Err(Failure::occupied(&e.to_string()).unwrap_or_else(|| Failure::write(&e.to_string()))),
     }
 }
 
@@ -477,6 +494,7 @@ pub async fn check(w: Written) -> Outcome {
         switch: saved.switch,
         file: Some(saved.file),
         fail: fail.map(|f| f.for_tool(tool)),
+        notes: saved.notes,
     }
 }
 
@@ -498,6 +516,7 @@ struct Saved {
     file: PathBuf,
     /// 拉模型列表失败的原始错误
     models_err: Option<String>,
+    notes: Vec<String>,
 }
 
 fn no_patch() -> Error {
@@ -523,6 +542,7 @@ async fn save(
                 switch: switch_check(r.switch.as_ref(), ""),
                 file: r.settings_path,
                 models_err: models_err(&r.models),
+                notes: vec![],
             }
         }
         Tool::Desktop => {
@@ -539,6 +559,7 @@ async fn save(
                 switch: switch_check(r.switch.as_ref(), "Desktop "),
                 file: desktop::config_library_path(ctx),
                 models_err: models_err(&r.models),
+                notes: vec![],
             }
         }
         Tool::Codex => {
@@ -551,6 +572,7 @@ async fn save(
                 switch: switch_check(r.switch.as_ref(), ""),
                 file: r.paths.config_path,
                 models_err: models_err(&r.models),
+                notes: vec![],
             }
         }
         Tool::Gemini => {
@@ -569,6 +591,7 @@ async fn save(
                 switch: switch_check(r.switch.as_ref(), "Gemini "),
                 file: r.config_dir.join("settings.json"),
                 models_err: models_err(&r.models),
+                notes: vec![],
             }
         }
         Tool::Coexist(t) => {
@@ -580,7 +603,7 @@ async fn save(
             let r = services::coexist::save(ctx, t, &patch, None, sync).await?;
             let switch = if r.switched {
                 Check::new(Level::Ok, "已切换到 AI Switch")
-            } else if t == CoexistTool::Dsh {
+            } else if matches!(t, CoexistTool::Dsh | CoexistTool::WorkBuddy) {
                 Check::new(Level::Skip, "未切换")
             } else {
                 Check::new(Level::Skip, "未切换（保持原默认模型）")
@@ -596,9 +619,23 @@ async fn save(
                 switch,
                 file: file.unwrap_or_default(),
                 models_err: models_err(&r.models),
+                notes: taken_over_notes(&r),
             }
         }
     })
+}
+
+/// WorkBuddy 接管了 CC Switch 其它供应商的模型时说一声（改了用户在 CC Switch 里的供应商）。
+fn taken_over_notes(r: &CoexistSaveReport) -> Vec<String> {
+    r.conflicts
+        .taken_over
+        .iter()
+        .map(|p| {
+            let deleted = r.released.iter().any(|x| x.name == p.name && x.deleted);
+            let tail = if deleted { "，该供应商已删除" } else { "" };
+            format!("已接管 CC Switch 的供应商 {} 的 {} 个模型{tail}", p.name, p.models.len())
+        })
+        .collect()
 }
 
 fn models_err(m: &ModelSync) -> Option<String> {
@@ -1136,6 +1173,43 @@ mod tests {
         assert!(home.join(".gemini/.env").is_file());
         assert!(!home.join(".gemini-opentoken").exists());
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    /// WorkBuddy 一个模型都写不进去：说清楚被谁占用、怎么处理，不再报「请先配置 API Key」。
+    #[test]
+    fn workbuddy_occupied_failure() {
+        let raw = "模型已被 WorkBuddy 里其他配置占用：CC Switch 的供应商 op（86 个模型）。在 CC Switch 中删除供应商 op后重试";
+        let f = Failure::occupied(raw).unwrap();
+        assert_eq!(f.why, "模型已被 WorkBuddy 里其他配置占用：CC Switch 的供应商 op（86 个模型）");
+        assert_eq!(f.fix, "在 CC Switch 中删除供应商 op后重试");
+        assert!(f.code.is_empty() && !f.is_connection());
+        assert!(Failure::occupied("写入配置失败").is_none());
+        // 成功时只有接管说明，没有「已存在，未写入」
+        let mut o = Outcome::test_failed(f);
+        o.fail = None;
+        o.models = Check::new(Level::Ok, "已写入 89 个模型");
+        o.notes = vec!["已接管 CC Switch 的供应商 op 的 86 个模型，该供应商已删除".into()];
+        assert_eq!(o.notices(), o.notes);
+    }
+
+    /// 只配置 WorkBuddy（验收用，HOME 指向复制出来的配置）：
+    /// `OT_E2E_KEY=sk-... OT_E2E_HOME=/tmp/x cargo test workbuddy_real_key -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn workbuddy_real_key() {
+        let key = std::env::var("OT_E2E_KEY").expect("OT_E2E_KEY");
+        let home = PathBuf::from(std::env::var("OT_E2E_HOME").expect("OT_E2E_HOME"));
+        let req = Request {
+            key,
+            gateway: Some(crate::state::apps::GW_DEFAULT.into()),
+            opts: Options::default(),
+            home: Some(home),
+        };
+        let o = runtime().block_on(configure(Tool::Coexist(CoexistTool::WorkBuddy), req));
+        println!(
+            "ok={} models={:?} ccswitch={:?} switch={:?} file={:?} notices={:?} fail={:?}",
+            o.ok(), o.models.text, o.ccswitch.text, o.switch.text, o.file, o.notices(), o.fail
+        );
     }
 
     /// 用真实 Key 在指定目录下配置所有工具，用来和 CLI 的结果对比：
